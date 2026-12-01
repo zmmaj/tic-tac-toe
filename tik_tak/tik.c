@@ -15,9 +15,25 @@
 #include <time.h>
 #include "main.h"  // Potez, POTEZ_RACUNARA, POTEZ_IGRACA, functions
 
+
+    
+static const char srbin_verzija[] = "SRBINOS_VER:1.0.0";
+const char *__attribute__((used)) srbin_verzija_ptr = srbin_verzija;
+
+
 char igrac = POTEZ_RACUNARA;    // AI
 char covek = POTEZ_IGRACA;      // Human
 #define FLUSH fflush(stdin)
+
+// Pomoćna funkcija za bezbedno čišćenje bafera
+// Vraća false ako je terminal zatvoren (EOF)
+bool ocistiBafer(void) {
+    int c;
+    while ((c = getchar()) != '\n') {
+        if (c == EOF) return false;
+    }
+    return true;
+}
 
 bool imaPoteza(char tabla[3][3])
 {
@@ -151,85 +167,106 @@ void objaviPobednika(char t[3][3])
 void igraTicTacToe(int koIgra)
 {
     char tabla[3][3];
-    inicijalizuj(tabla);
+    char opcija;
 
-    int x, y, potez;
-    while (!krajIgre(tabla)) {
-        if (koIgra == 2) { // IGRAČ
-            while (true) {
-                printf("Unesite potez (1-9): ");
-                scanf("%d", &potez);
-                if (getchar()) FLUSH;
+    do {
+        inicijalizuj(tabla);
+        int trenutniIgrac = koIgra;
+        int x, y, potez;
 
-                if (potez < 1 || potez > 9) {
-                    printf("Nevažeći potez. Probajte 1-9.\n");
-                    continue;
+        while (!krajIgre(tabla)) {
+            if (trenutniIgrac == 2) { // IGRAČ
+                while (true) {
+                    printf("Unesite potez (1-9): ");
+                    int status = scanf("%d", &potez);
+
+                    // 1. Provera da li je aplikacija ugašena (EOF)
+                    if (status == EOF) {
+                        exit(0);
+                    }
+
+                    // 2. Čišćenje bafera i provera da li je ugašeno tokom čitanja
+                    if (!ocistiBafer()) {
+                        exit(0);
+                    }
+
+                    // 3. Provera da li je uneto slovo umesto broja
+                    if (status != 1) {
+                        printf("Nevažeći unos! Unesite broj od 1 do 9.\n");
+                        continue;
+                    }
+
+                    if (potez < 1 || potez > 9) {
+                        printf("Nevažeći potez. Probajte 1-9.\n");
+                        continue;
+                    }
+
+                    x = (potez - 1) / 3;
+                    y = (potez - 1) % 3;
+
+                    if (tabla[x][y] == ' ') {
+                        tabla[x][y] = POTEZ_IGRACA;
+                        break;
+                    } else {
+                        printf("Polje %d zauzeto. Probajte ponovo.\n", potez);
+                    }
                 }
-
-                x = (potez - 1) / 3;
-                y = (potez - 1) % 3;
-
-                if (tabla[x][y] == ' ') {
-                    tabla[x][y] = POTEZ_IGRACA;
-                    break;
-                } else {
-                    printf("Polje %d zauzeto. Probajte ponovo.\n", potez);
-                }
+                prikaziTablu(tabla);
+                trenutniIgrac = 1;
+            } else { // RAČUNAR
+                Potez ai = najboljiPotez(tabla);
+                tabla[ai.red][ai.kolona] = POTEZ_RACUNARA;
+                printf("Računar igra %c na poziciji %d,%d\n", POTEZ_RACUNARA, ai.red + 1, ai.kolona + 1);
+                prikaziTablu(tabla);
+                trenutniIgrac = 2;
             }
-            prikaziTablu(tabla);
-            koIgra = 1;
-        } else { // RAČUNAR
-            Potez ai = najboljiPotez(tabla);
-            tabla[ai.red][ai.kolona] = POTEZ_RACUNARA;
-            printf("Računar igra %c na poziciji %d,%d\n", POTEZ_RACUNARA, ai.red + 1, ai.kolona + 1);
-            prikaziTablu(tabla);
-            koIgra = 2;
         }
-    }
 
-    objaviPobednika(tabla);
+        objaviPobednika(tabla);
 
-    char opcija[2];
-    printf("Igrati ponovo? (Y/N): ");
-    scanf("%c", &opcija[0]);
-    if (getchar()) FLUSH;
+        printf("Igrati ponovo? (Y/N): ");
+        if (scanf(" %c", &opcija) == EOF || !ocistiBafer()) {
+            break; // Siguran izlazak ako se ugasi terminal
+        }
 
-    if (opcija[0] == 'Y' || opcija[0] == 'y')
-        igraTicTacToe(1);
-    else
-        printf("Kraj igre.\n");
+    } while (opcija == 'Y' || opcija == 'y');
+
+    printf("Kraj igre.\n");
 }
 
 void prikaziUputstvo(void)
 {
-    printf("\n\n");
-    printf("\t\t\tTik-Tak-Toe - Uputstvo\n\n");
-
+    printf("\n\n\t\t\tTik-Tak-Toe - Uputstvo\n\n");
     printf("\t\tTabla je 3x3 i polja su numerisana 1-9:\n\n");
 
     int broj = 1;
     for (int i = 0; i < 3; i++) {
-        printf("\t\t"); // horizontalno pomeranje tabele
+        printf("\t\t");
         for (int j = 0; j < 3; j++) {
             printf(" %d ", broj++);
             if (j < 2) printf("|");
         }
         printf("\n");
-        if (i < 2) {
-            printf("\t\t---+---+---\n");
-        }
+        if (i < 2) printf("\t\t---+---+---\n");
     }
 
     printf("\n\t\tIgrac pritiska broj polja i Enter da odigra potez.\n");
     printf("\t\tAko ste spremni, pritisnite Enter da počne igra...\n");
 
-    getchar();  // Čeka Enter
+    // Ako korisnik zatvori prozor umesto Entera, odmah izađi
+    if (!ocistiBafer()) {
+        exit(0);
+    }
 }
 
 
 
-int main(void)
+
+int main(int argc, char *argv[])
 {
+    if (argc > 100) {
+        printf("%s\n", srbin_verzija);
+    }
     srand(time(NULL));
     printf("Tik-Tak-Toe\nVi = X, Računar = O\n");
     fprintf(stderr, "%s", copyright);
