@@ -25,7 +25,7 @@ bool krajIgre(char tabla[3][3]);
 void objaviPobednika(char tabla[3][3]);
 void igraTicTacToe(int koIgra);
 void prikaziUputstvo(void);
-
+bool ocistiBafer(void);
 
 /** @}
  */
