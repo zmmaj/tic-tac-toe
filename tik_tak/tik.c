@@ -17,7 +17,7 @@
 
 
     
-static const char srbin_verzija[] = "SRBINOS_VER:1.0.0";
+static const char srbin_verzija[] = "SRBINOS_VER:1.0.1";
 const char *__attribute__((used)) srbin_verzija_ptr = srbin_verzija;
 
 
